@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElectriSense AI — EEE Toolkit & Circuit Diagnostics</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { max-width: 1000px; margin: 0 auto 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    header h1 { margin: 0; color: var(--accent); font-size: 1.8rem; }
+    header p { margin: 4px 0 0; color: var(--muted); }
+    .tabs { display: flex; gap: 10px; max-width: 1000px; margin: 0 auto 20px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .panel { display: none; max-width: 1000px; margin: 0 auto; background: var(--card); padding: 22px; border-radius: 12px; border: 1px solid var(--border); }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .box { background: #0f172a; padding: 16px; border-radius: 10px; border: 1px solid var(--border); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%; padding: 8px 10px; margin-top: 4px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    button.calc {
+      margin-top: 14px; width: 100%; padding: 10px; border: none; border-radius: 6px;
+      background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer;
+    }
+    .result { margin-top: 12px; padding: 10px; background: #1e293b; border-left: 3px solid var(--accent); font-size: 0.92rem; }
+    pre { background: #020617; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ ElectriSense AI</h1>
+    <p>Electrical Engineering Calculators, Embedded Code Quick-Reference & Circuit Diagnostics</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('calc', this)">1. Electrical Calculators</button>
+    <button class="tab-btn" onclick="openTab('diag', this)">2. Circuit Diagnostics</button>
+    <button class="tab-btn" onclick="openTab('code', this)">3. Embedded Code Snippets</button>
+  </div>
+
+  <!-- TAB 1: CALCULATORS -->
+  <div id="calc" class="panel active">
+    <div class="grid">
+      <div class="box">
+        <h3>3-Phase Power & Current</h3>
+        <label>Line Voltage V<sub>L</sub> (V)</label>
+        <input type="number" id="v3" value="415" />
+        <label>Load Power (kW)</label>
+        <input type="number" id="p3" value="10" />
+        <label>Power Factor (cos φ)</label>
+        <input type="number" id="pf3" step="0.01" value="0.85" />
+        <button class="calc" onclick="calc3Phase()">Calculate</button>
+        <div class="result" id="res3">Enter values and click Calculate.</div>
+      </div>
+
+      <div class="box">
+        <h3>EV Battery Energy & Runtime</h3>
+        <label>Nominal Voltage (V)</label>
+        <input type="number" id="bv" value="36" />
+        <label>Capacity (Ah)</label>
+        <input type="number" id="bah" value="15.6" />
+        <label>Average Load Power (W)</label>
+        <input type="number" id="bload" value="250" />
+        <button class="calc" onclick="calcBattery()">Calculate</button>
+        <div class="result" id="resBat">Enter values and click Calculate.</div>
+      </div>
+
+      <div class="box">
+        <h3>Voltage Divider & ADC</h3>
+        <label>Input Voltage V<sub>in</sub> (V)</label>
+        <input type="number" id="vin" value="12" />
+        <label>R1 (kΩ)</label>
+        <input type="number" id="r1" value="10" />
+        <label>R2 (kΩ)</label>
+        <input type="number" id="r2" value="4.7" />
+        <button class="calc" onclick="calcDivider()">Calculate</button>
+        <div class="result" id="resDiv">Enter values and click Calculate.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CIRCUIT DIAGNOSTICS -->
+  <div id="diag" class="panel">
+    <h3>Hardware & Power Fault Troubleshooter</h3>
+    <label>Select Observed Symptom:</label>
+    <select id="faultSelect" onchange="showDiag()">
+      <option value="vreg">7805 / Buck Converter Overheating</option>
+      <option value="esp">ESP32 / Arduino Resetting When Relay or Motor Turns ON</option>
+      <option value="bms">Li-ion BMS Cutting Off Output Under Load</option>
+      <option value="inv">Grid-Tie Inverter Synchronization Failure</option>
+    </select>
+    <div class="result" id="diagOut" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- TAB 3: CODE SNIPPETS -->
+  <div id="code" class="panel">
+    <h3>Arduino / ESP32 Voltage & Current Sensor Template</h3>
+    <pre><code>// Analog Voltage & ACS712 Current Sensing
+const int VOLT_PIN = A0;
+const int CURR_PIN = A1;
+
+void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  float vAdc = analogRead(VOLT_PIN) * (5.0 / 1023.0);
+  float busVoltage = vAdc * ((10.0 + 4.7) / 4.7); // Divider ratio
+  float cAdc = analogRead(CURR_PIN) * (5.0 / 1023.0);
+  float current = (cAdc - 2.5) / 0.066; // ACS712-30A sensitivity
+
+  Serial.print("Voltage: "); Serial.print(busVoltage);
+  Serial.print(" V | Current: "); Serial.print(current); Serial.println(" A");
+  delay(500);
+}</code></pre>
+  </div>
+
+  <script>
+    function openTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+    function calc3Phase() {
+      const v = parseFloat(document.getElementById('v3').value);
+      const p = parseFloat(document.getElementById('p3').value) * 1000;
+      const pf = parseFloat(document.getElementById('pf3').value);
+      const i = p / (Math.sqrt(3) * v * pf);
+      const kva = (p / 1000) / pf;
+      document.getElementById('res3').innerHTML =
+        `Line Current: <b>${i.toFixed(2)} A</b><br>Apparent Power: <b>${kva.toFixed(2)} kVA</b>`;
+    }
+    function calcBattery() {
+      const v = parseFloat(document.getElementById('bv').value);
+      const ah = parseFloat(document.getElementById('bah').value);
+      const load = parseFloat(document.getElementById('bload').value);
+      const wh = v * ah;
+      const hrs = (wh * 0.85) / load;
+      document.getElementById('resBat').innerHTML =
+        `Total Energy: <b>${wh.toFixed(1)} Wh</b><br>Est. Runtime (85% DoD): <b>${hrs.toFixed(2)} hrs</b>`;
+    }
+    function calcDivider() {
+      const vin = parseFloat(document.getElementById('vin').value);
+      const r1 = parseFloat(document.getElementById('r1').value);
+      const r2 = parseFloat(document.getElementById('r2').value);
+      const vout = vin * (r2 / (r1 + r2));
+      document.getElementById('resDiv').innerHTML =
+        `Output Voltage V<sub>out</sub>: <b>${vout.toFixed(2)} V</b> ${vout > 3.3 ? '⚠️ Exceeds 3.3V ADC limit!' : '✅ Safe for 3.3V/5V ADC'}`;
+    }
+    const diagnostics = {
+      vreg: "<b>Probable Causes:</b> High input-to-output voltage drop (P = (Vin - Vout) × I) or output short.<br><b>Fix:</b> Add a heatsink, place 100nF ceramic capacitors close to pins, or switch to a buck converter.",
+      esp: "<b>Probable Causes:</b> Inductive kickback from relay coil or brownout voltage dip during motor startup.<br><b>Fix:</b> Add a flyback diode (1N4007) across the relay, use a separate motor supply with common GND, and add a 470µF decoupling capacitor.",
+      bms: "<b>Probable Causes:</b> Over-current trip, cell imbalance (one cell dropping below 2.8V under load), or NTC thermal cutoff.<br><b>Fix:</b> Check individual cell group voltages and verify peak discharge current rating.",
+      inv: "<b>Probable Causes:</b> PLL phase lock drift, frequency outside 49.5–50.5 Hz window, or anti-islanding trip.<br><b>Fix:</b> Verify zero-crossing detector circuit and tune PI gains in the SRF-PLL controller."
+    };
+    function showDiag() {
+      document.getElementById('diagOut').innerHTML = diagnostics[document.getElementById('faultSelect').value];
+    }
+    showDiag();
+  </script>
+</body>
+</html>
